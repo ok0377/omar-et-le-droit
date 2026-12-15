@@ -220,7 +220,9 @@ textarea{resize:vertical;min-height:88px}
 .tabs{margin:22px 0 0;max-width:30rem}
 .tabs .cnt{display:inline-block;min-width:1.6em;padding:1px 6px;margin-left:4px;border-radius:999px;background:var(--accsoft);color:var(--acc);font-size:13px;font-weight:700}
 ul.txt.rf li{border-left-color:var(--l1)}
-.seg.pace{grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(min(100%,128px),1fr))}
+.seg.pace{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}
+.seg.pace button{padding:10px 2px;font-size:clamp(14px,3.9vw,17px);overflow-wrap:normal;word-break:keep-all}
+.newpace{margin:4px 0 2px}.newpace .seg{background:var(--sunk)}.newpace .seg button{min-height:52px;padding:8px 4px}
 details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -2716,7 +2718,7 @@ const F = ['nom','annee','portee'], FN = {nom:'Nom',annee:'Année',portee:'Port�
 const LV = ['À découvrir','Fragile','En bonne voie','Solide'];
 const IV = [1,1,3,7,15,30];
 // [nouvelles décisions par jour, nom, durée indicative]
-const PACE = [[2,'Faible','environ 10 min'],[4,'Intermédiaire','environ 20 min'],[7,'Intense','environ 35 min'],[10,'Très intense','environ 50 min'],[15,'Sprint','environ 1 h 15']];
+const PACE = [[3,'Aisé','environ 15 min'],[7,'Intermédiaire','environ 35 min'],[15,'Intense','environ 1 h 15']];
 // anciens réglages (2, 3, 5) : on retient le niveau le plus proche
 const curPace = () => PACE.some(p => p[0] === S.pace) ? S.pace : PACE.reduce((b, p) => Math.abs(p[0] - S.pace) < Math.abs(b[0] - S.pace) ? p : b)[0];
 const bdg = j => `<span class="badge" data-j="${esc(j)}">${esc(j)}</span>`;
@@ -2875,9 +2877,9 @@ function vMenu() {
   </section>
   <section><h2>Votre charge de travail</h2>${paceOpts('pace')}</section>`;
 }
-function paceOpts(id) {
-  return `<p class="muted small" style="margin:-4px 0 10px">Combien de nouvelles décisions découvrir chaque jour, en plus des révisions.</p>
-  <div class="seg pace" id="${id}" role="group" aria-label="Charge de travail">${PACE.map(([n, l, d]) => `<button data-p="${n}" aria-pressed="${curPace() === n}">${l}<small>${n} nouvelles par jour</small><small>${d}</small></button>`).join('')}</div>
+function paceOpts(id, home) {
+  return `${home ? '' : `<p class="muted small" style="margin:-4px 0 10px">Combien de nouvelles fiches apprendre chaque jour, en plus des révisions.</p>`}
+  <div class="seg pace" id="${id}" role="group" aria-label="Nouvelles fiches par jour">${PACE.map(([n, l, d]) => `<button data-p="${n}" aria-pressed="${curPace() === n}">${l}<small>${n} nouvelles par jour</small>${home ? '' : `<small>${d}</small>`}</button>`).join('')}</div>
   <p class="muted small" id="${id}-proj" style="margin-top:10px">${paceProj()}</p>`;
 }
 function paceProj() {
@@ -2898,6 +2900,7 @@ function vToday() {
   <div class="today"><p class="muted small">${esc(d.toLocaleDateString('fr-FR', {weekday:'long', day:'numeric', month:'long'}))}</p>
   <h2>${n ? 'Votre séance du jour' : 'Tout est révisé'}</h2>
   <p class="muted">${n ? `${p.due.length} question${p.due.length > 1 ? 's' : ''} de révision et ${p.fresh.length} nouvelle${p.fresh.length > 1 ? 's' : ''} décision${p.fresh.length > 1 ? 's' : ''}.` : 'Rien d’autre à réviser aujourd’hui. Vous pouvez découvrir une décision de plus ou vous entraîner.'}</p>
+  <div class="newpace"><p class="small" style="margin:0 0 6px;font-weight:600">Nouvelles fiches par jour</p>${paceOpts('pace', true)}</div>
   <div class="row">${n ? `<button class="btn" id="start">Commencer la séance</button>` : `<button class="btn" id="extra" ${freshList().length ? '' : 'disabled'}>Une décision de plus</button><button class="btn ghost" id="extra3" ${freshList().length > 1 ? '' : 'disabled'}>Trois de plus</button><a class="btn ghost" href="#entrainement">S'entraîner</a>`}</div></div>
   <section><h2>${seen} sur ${all.length} décisions découvertes</h2>${timeline(all)}</section>
   <section class="stats">
@@ -3023,7 +3026,7 @@ function bindView() {
     save();
     if (view === 'menu' && location.hash !== '#aujourdhui') location.hash = 'aujourdhui'; else { if (view === 'menu') view = 'aujourdhui'; route(); }
   });
-  document.querySelectorAll('#pace button').forEach(b => b.onclick = () => { S.pace = +b.dataset.p; document.querySelectorAll('#pace button').forEach(c => c.setAttribute('aria-pressed', c === b)); const pj = $('#pace-proj'); if (pj) pj.textContent = paceProj(); save(); });
+  document.querySelectorAll('#pace button').forEach(b => b.onclick = () => { S.pace = +b.dataset.p; if (view === 'aujourdhui') { save(); const y = scrollY; route(); scrollTo(0, y); return; } document.querySelectorAll('#pace button').forEach(c => c.setAttribute('aria-pressed', c === b)); const pj = $('#pace-proj'); if (pj) pj.textContent = paceProj(); save(); });
   document.querySelectorAll('[data-acc]').forEach(b => b.onclick = () => { S.acc = b.dataset.acc; document.querySelectorAll('[data-acc]').forEach(c => c.setAttribute('aria-pressed', c === b)); applyLook(); save(); });
   document.querySelectorAll('[data-th-mode]').forEach(b => b.onclick = () => { S.theme = b.dataset.thMode; document.querySelectorAll('[data-th-mode]').forEach(c => c.setAttribute('aria-pressed', c === b)); applyLook(); save(); });
   document.querySelectorAll('[data-ex]').forEach(i => i.onchange = () => { S.exams = Object.assign({}, S.exams, {[i.dataset.ex]: i.value}); save(); });
